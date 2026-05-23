@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 주식 분석기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4">
+    <div class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-lg">
+        <h1 class="text-xl font-bold mb-4">AI 주식 분석기 (Pro)</h1>
+        <input type="text" id="ticker" placeholder="종목 코드 입력 (예: AAPL, TSLA)" class="w-full p-3 border rounded-lg mb-3 uppercase">
+        <button id="btn" class="w-full bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 transition">분석하기</button>
+        <div id="res" class="mt-4 p-4 bg-gray-50 rounded-lg text-sm text-gray-700 whitespace-pre-line hidden"></div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('btn');
+        const res = document.getElementById('res');
+        const tickerInput = document.getElementById('ticker');
+
+        btn.onclick = async () => {
+            const ticker = tickerInput.value.trim();
+            if (!ticker) return alert("종목 코드를 입력하세요.");
+
+            // 결제 설정된 API 키
+            const apiKey = "AIzaSyBm6fUapfMorpAAwaXSTxxwW6hNfzjDJWI";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+
+            res.textContent = "분석 중입니다...";
+            res.classList.remove('hidden');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `주식 티커 ${ticker}에 대해 기업 개요, 최신 시장 트렌드, 그리고 향후 주가 전망을 상세히 분석해서 JSON 형식으로 알려줘. {companyName, overview, outlook, news}` }] }],
+                        tools: [{ "google_search": {} }] // 검색 기능 활성화
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error?.message || "서버 통신 오류");
+                }
+
+                // AI 응답 데이터 처리
+                const resultText = data.candidates[0].content.parts[0].text;
+                res.textContent = resultText.replace(/```json|```/g, '');
+
+            } catch (e) {
+                res.textContent = "오류 발생: " + e.message;
+            }
+        };
+    </script>
+</body>
+</html>
